@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Scan QR Code — Digital Certificate Platform{% endblock %}
+{% block public_content %}
+
+<section class="hero" style="padding:50px 20px;">
+  <h1>📷 Scan a Certificate QR Code</h1>
+  <p>Point your camera at the QR code printed on a certificate to verify it instantly. Works on mobile and desktop browsers with camera access.</p>
+</section>
+
+<section style="max-width:480px; margin:0 auto 60px; padding:0 20px;">
+  <div class="panel" style="text-align:center;">
+    <div id="reader" style="width:100%; border-radius:10px; overflow:hidden;"></div>
+    <p id="scan-status" style="margin-top:14px; color:var(--text-muted); font-size:.9rem;">
+      Requesting camera access…
+    </p>
+    <div style="margin-top:12px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button id="switchCamBtn" class="btn btn-outline btn-sm" style="display:none;">🔄 Switch Camera</button>
+      <a href="{{ url_for('verify') }}" class="btn btn-outline btn-sm">⌨️ Enter ID Manually Instead</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+  var statusEl = document.getElementById("scan-status");
+  var switchBtn = document.getElementById("switchCamBtn");
+  var cameras = [];
+  var camIndex = 0;
+  var html5QrCode = new Html5Qrcode("reader");
+  var scanning = false;
+
+  function extractCertId(decodedText) {
+    // Accept either a full verify URL or a bare certificate ID
+    var match = decodedText.match(/\/verify\/([A-Za-z0-9\-]+)/);
+    if (match) return match[1];
+    return decodedText.trim();
+  }
+
+  function onScanSuccess(decodedText) {
+    if (!scanning) return;
+    scanning = false;
+    statusEl.textContent = "✅ Certificate found — redirecting…";
+    html5QrCode.stop().catch(function () {}).finally(function () {
+      var certId = extractCertId(decodedText);
+      window.location.href = "{{ url_for('verify') }}/" + encodeURIComponent(certId);
+    });
+  }
+
+  function onScanFailure() { /* ignore per-frame no-QR-found noise */ }
+
+  function startCamera(cameraId) {
+    html5QrCode.start(
+      cameraId,
+      { fps: 10, qrbox: { width: 240, height: 240 } },
+      onScanSuccess,
+      onScanFailure
+    ).then(function () {
+      scanning = true;
+      statusEl.textContent = "Point your camera at a certificate's QR code.";
+    }).catch(function (err) {
+      statusEl.textContent = "⚠️ Could not access camera: " + err;
+    });
+  }
+
+  Html5Qrcode.getCameras().then(function (devices) {
+    cameras = devices || [];
+    if (cameras.length === 0) {
+      statusEl.textContent = "⚠️ No camera found on this device. Use manual entry instead.";
+      return;
+    }
+    if (cameras.length > 1) switchBtn.style.display = "inline-block";
+    // Prefer a back/rear camera on phones
+    var backCam = cameras.find(function (d) { return /back|rear|environment/i.test(d.label); });
+    camIndex = backCam ? cameras.indexOf(backCam) : 0;
+    startCamera(cameras[camIndex].id);
+  }).catch(function (err) {
+    statusEl.textContent = "⚠️ Camera permission denied or unavailable. Use manual entry instead.";
+  });
+
+  switchBtn.addEventListener("click", function () {
+    if (cameras.length < 2) return;
+    scanning = false;
+    html5QrCode.stop().catch(function () {}).finally(function () {
+      camIndex = (camIndex + 1) % cameras.length;
+      startCamera(cameras[camIndex].id);
+    });
+  });
+})();
+</script>
+{% endblock %}

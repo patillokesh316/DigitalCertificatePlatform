@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Certificates — Digital Certificate Platform{% endblock %}
+{% block page_title %}Certificates{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <form method="get" style="display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
+    <div class="form-group" style="flex:2; min-width:220px; margin-bottom:0;">
+      <label>Search</label>
+      <input class="form-control" type="text" name="q" value="{{ q }}" placeholder="Name, Certificate ID or Course">
+    </div>
+    <div class="form-group" style="min-width:160px; margin-bottom:0;">
+      <label>Status</label>
+      <select class="form-control" name="status">
+        <option value="" {{ 'selected' if status=='' }}>All</option>
+        <option value="valid" {{ 'selected' if status=='valid' }}>Valid</option>
+        <option value="revoked" {{ 'selected' if status=='revoked' }}>Revoked</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('certificates_list') }}" class="btn btn-outline">Reset</a>
+    <a href="{{ url_for('issue_certificate') }}" class="btn btn-gold" style="margin-left:auto;">➕ Issue New Certificate</a>
+  </form>
+</div>
+
+<div class="panel">
+  <h2>{{ certs|length }} Certificate{{ 's' if certs|length != 1 }}</h2>
+  <div class="table-wrap">
+    <table class="dcp-table">
+      <thead>
+        <tr><th>Certificate ID</th><th>Student</th><th>Course</th><th>Issue Date</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for c in certs %}
+        <tr>
+          <td>{{ c.certificate_id }}</td>
+          <td>{{ c.student_name }}</td>
+          <td>{{ c.course_name }}</td>
+          <td>{{ c.issue_date }}</td>
+          <td><span class="badge-status badge-{{ c.status }}">{{ c.status }}</span></td>
+          <td><a href="{{ url_for('certificate_detail', certificate_id=c.certificate_id) }}" class="btn btn-outline btn-sm">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center; color:#888;">No certificates match your search.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

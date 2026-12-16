@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Import Certificates (CSV) — Digital Certificate Platform{% endblock %}
+{% block page_title %}Import Certificates from CSV{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h2>Bulk Certificate Import</h2>
+  <p style="color:var(--text-muted); font-size:.9rem; margin-top:-8px;">
+    Upload a CSV file to add many certificates at once. Required columns:
+    <code>certificate_id, student_name, course, college, issue_date, status</code>
+    (status must be <strong>Valid</strong> or <strong>Revoked</strong>; issue_date as <strong>YYYY-MM-DD</strong>).
+  </p>
+
+  <div style="margin:14px 0 22px;">
+    <a href="{{ url_for('import_csv_template') }}" class="btn btn-outline btn-sm">⬇ Download Sample CSV Template</a>
+  </div>
+
+  <form id="csvForm" method="post" action="{{ url_for('import_csv_upload') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div id="dropZone" class="dropzone">
+      <div id="dropZoneIdle">
+        <div style="font-size:2.2rem;">📄</div>
+        <p style="margin:10px 0 6px; font-weight:600; color:var(--navy);">Drag &amp; drop your CSV file here</p>
+        <p style="color:var(--text-muted); font-size:.85rem; margin-bottom:14px;">or</p>
+        <label for="csvFileInput" class="btn btn-primary" style="cursor:pointer;">📁 Browse File</label>
+        <input type="file" id="csvFileInput" name="csv_file" accept=".csv,text/csv" style="display:none;">
+      </div>
+      <div id="dropZoneFile" style="display:none;">
+        <div style="font-size:1.8rem;">✅</div>
+        <p id="selectedFileName" style="font-weight:600; color:var(--navy); margin:8px 0;"></p>
+        <button type="button" id="clearFileBtn" class="btn btn-outline btn-sm">Choose a different file</button>
+      </div>
+    </div>
+
+    <div style="margin-top:18px; display:flex; gap:12px; align-items:center;">
+      <button type="submit" id="uploadBtn" class="btn btn-gold" disabled>⬆ Upload &amp; Import</button>
+      <span id="uploadingLabel" style="display:none; color:var(--text-muted); font-size:.9rem;">
+        ⏳ Uploading and validating…
+      </span>
+    </div>
+
+    <div id="progressWrap" style="display:none; margin-top:14px; background:#e6e8f5; border-radius:8px; overflow:hidden; height:8px;">
+      <div id="progressBar" style="width:0%; height:100%; background:var(--indigo); transition:width .2s;"></div>
+    </div>
+  </form>
+</div>
+
+<div id="resultPanel" class="panel" style="display:{{ 'block' if summary else 'none' }};">
+  <h2>Import Result</h2>
+  <div id="resultContent">
+    {% if summary %}{% include "_import_summary.html" %}{% endif %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("csvForm");
+  var dropZone = document.getElementById("dropZone");
+  var fileInput = document.getElementById("csvFileInput");
+  var idleView = document.getElementById("dropZoneIdle");
+  var fileView = document.getElementById("dropZoneFile");
+  var fileNameEl = document.getElementById("selectedFileName");
+  var clearBtn = document.getElementById("clearFileBtn");
+  var uploadBtn = document.getElementById("uploadBtn");
+  var uploadingLabel = document.getElementById("uploadingLabel");
+  var progressWrap = document.getElementById("progressWrap");
+  var progressBar = document.getElementById("progressBar");
+  var resultPanel = document.getElementById("resultPanel");
+  var resultContent = document.getElementById("resultContent");
+
+  function showFile(file) {
+    fileNameEl.textContent = "📄 " + file.name + " (" + Math.round(file.size / 1024) + " KB)";
+    idleView.style.display = "none";
+    fileView.style.display = "block";
+    uploadBtn.disabled = false;
+  }
+
+  function resetFile() {
+    fileInput.value = "";
+    idleView.style.display = "block";
+    fileView.style.display = "none";
+    uploadBtn.disabled = true;
+  }
+
+  fileInput.addEventListener("change", function () {
+    if (fileInput.files.length) showFile(fileInput.files[0]);
+  });
+
+  clearBtn.addEventListener("click", resetFile);
+
+  ["dragenter", "dragover"].forEach(function (evt) {
+    dropZone.addEventListener(evt, function (e) {
+      e.preventDefault(); e.stopPropagation();
+      dropZone.classList.add("dropzone-active");
+    });
+  });
+  ["dragleave", "drop"].forEach(function (evt) {
+    dropZone.addEventListener(evt, function (e) {
+      e.preventDefault(); e.stopPropagation();
+      dropZone.classList.remove("dropzone-active");
+    });
+  });
+  dropZone.addEventListener("drop", function (e) {
+    var files = e.dataTransfer.files;
+    if (files.length) {
+      fileInput.files = files;
+      showFile(files[0]);
+    }
+  });
+
+  function renderErrorSummary(msg) {
+    resultPanel.style.display = "block";
+    resultContent.innerHTML =
+      '<div class="verify-result revoked"><div class="icon-big">⚠️</div>' +
+      '<h1 style="color:var(--danger);">Import Failed</h1><p>' + msg + '</p></div>';
+    resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderSummary(s) {
+    resultPanel.style.display = "block";
+    var html = ''
+      + '<div class="stat-cards">'
+      + '  <div class="stat-card"><div class="icon-circle bg-navy">📄</div><div><div class="num">' + s.total_rows + '</div><div class="lbl">Total Rows</div></div></div>'
+      + '  <div class="stat-card"><div class="icon-circle bg-success-soft">✅</div><div><div class="num">' + s.imported + '</div><div class="lbl">Imported</div></div></div>'
+      + '  <div class="stat-card"><div class="icon-circle bg-indigo">♻️</div><div><div class="num">' + s.duplicates + '</div><div class="lbl">Duplicates Skipped</div></div></div>'
+      + '  <div class="stat-card"><div class="icon-circle bg-danger-soft">⛔</div><div><div class="num">' + (s.invalid + s.failed) + '</div><div class="lbl">Invalid / Failed</div></div></div>'
+      + '</div>';
+
+    if (s.invalid_details && s.invalid_details.length) {
+      html += '<h2 style="margin-top:8px;">Rows With Errors</h2><div class="table-wrap"><table class="dcp-table"><thead><tr><th>CSV Row</th><th>Certificate ID</th><th>Errors</th></tr></thead><tbody>';
+      s.invalid_details.forEach(function (r) {
+        var cid = (r.data && (r.data.certificate_id || r.data.Certificate_ID)) || '(blank)';
+        html += '<tr><td>' + r.row + '</td><td>' + cid + '</td><td>' + r.errors.join('; ') + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+      if (s.truncated_invalid_details) {
+        html += '<p style="color:var(--text-muted); font-size:.85rem; margin-top:8px;">Showing the first 50 invalid rows.</p>';
+      }
+    }
+    resultContent.innerHTML = html;
+    resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!fileInput.files.length) return;
+
+    var formData = new FormData(form);
+    uploadBtn.disabled = true;
+    uploadingLabel.style.display = "inline";
+    progressWrap.style.display = "block";
+    progressBar.style.width = "10%";
+
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", form.action, true);
+    xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+    xhr.upload.onprogress = function (evt) {
+      if (evt.lengthComputable) {
+        var pct = Math.max(10, Math.round((evt.loaded / evt.total) * 90));
+        progressBar.style.width = pct + "%";
+      }
+    };
+    xhr.onload = function () {
+      progressBar.style.width = "100%";
+      uploadingLabel.style.display = "none";
+      uploadBtn.disabled = false;
+      setTimeout(function () { progressWrap.style.display = "none"; progressBar.style.width = "0%"; }, 600);
+
+      var data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (err) { /* ignore */ }
+
+      if (xhr.status >= 200 && xhr.status < 300 && data && !data.error) {
+        renderSummary(data);
+      } else {
+        renderErrorSummary((data && data.error) ? data.error : "The server rejected this file. Please check its format and try again.");
+      }
+    };
+    xhr.onerror = function () {
+      uploadingLabel.style.display = "none";
+      uploadBtn.disabled = false;
+      progressWrap.style.display = "none";
+      renderErrorSummary("Upload failed due to a network error. Please try again.");
+    };
+    xhr.send(formData);
+  });
+})();
+</script>
+{% endblock %}

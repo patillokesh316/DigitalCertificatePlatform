@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Verification Result — {{ certificate_id }}{% endblock %}
+{% block public_content %}
+
+<section style="padding:56px 20px;">
+  <div class="panel verify-result {{ result }}">
+    {% if result == 'valid' %}
+      <div class="icon-big">✅</div>
+      <h1 style="color:var(--success);">Certificate is Valid</h1>
+      <p>This certificate was authentically issued and has not been altered or revoked.</p>
+    {% elif result == 'revoked' %}
+      <div class="icon-big">⛔</div>
+      <h1 style="color:var(--danger);">Certificate has been Revoked</h1>
+      <p>This certificate was authentic but has since been revoked by the issuing institution.</p>
+      {% if cert.revoke_reason %}<p><strong>Reason:</strong> {{ cert.revoke_reason }}</p>{% endif %}
+    {% elif result == 'tampered' %}
+      <div class="icon-big">⚠️</div>
+      <h1 style="color:var(--danger);">Integrity Check Failed</h1>
+      <p>The data for this certificate does not match its original issued record. It may have been tampered with.</p>
+    {% else %}
+      <div class="icon-big">❔</div>
+      <h1 style="color:#b6790c;">Certificate Not Found</h1>
+      <p>No certificate matches ID <strong>{{ certificate_id }}</strong>. Please check the ID and try again.</p>
+    {% endif %}
+
+    {% if cert %}
+    <div class="detail-grid" style="text-align:left; margin-top:26px;">
+      <div class="item"><div class="k">Certificate ID</div><div class="v">{{ cert.certificate_id }}</div></div>
+      <div class="item"><div class="k">Student Name</div><div class="v">{{ cert.student_name }}</div></div>
+      <div class="item"><div class="k">Course</div><div class="v">{{ cert.course_name }}</div></div>
+      <div class="item"><div class="k">Institution</div><div class="v">{{ cert.institution }}</div></div>
+      <div class="item"><div class="k">Issue Date</div><div class="v">{{ cert.issue_date }}</div></div>
+      <div class="item"><div class="k">Issued By</div><div class="v">{{ cert.issuer_name }}</div></div>
+    </div>
+    {% if result in ['valid', 'revoked'] %}
+    <div style="margin-top:22px;">
+      <a href="{{ url_for('download_pdf', certificate_id=cert.certificate_id) }}" class="btn btn-gold">⬇ Download Certificate PDF</a>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <div style="margin-top:28px;">
+      <a href="{{ url_for('verify') }}" class="btn btn-outline">Verify Another Certificate</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

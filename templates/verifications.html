@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Verification Log — Digital Certificate Platform{% endblock %}
+{% block page_title %}Verification Log{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h2>All Verification Attempts (latest 200)</h2>
+  <div class="table-wrap">
+    <table class="dcp-table">
+      <thead><tr><th>Certificate ID</th><th>Result</th><th>Verified At</th><th>IP Address</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td>
+            {% if log.result != 'not_found' %}
+              <a href="{{ url_for('certificate_detail', certificate_id=log.certificate_id) }}">{{ log.certificate_id }}</a>
+            {% else %}
+              {{ log.certificate_id }}
+            {% endif %}
+          </td>
+          <td><span class="badge-status badge-{{ log.result }}">{{ log.result }}</span></td>
+          <td>{{ log.verified_at }}</td>
+          <td>{{ log.ip_address }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align:center; color:#888;">No verification attempts recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

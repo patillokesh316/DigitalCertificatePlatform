@@ -1,0 +1,27 @@
+<div class="stat-cards">
+  <div class="stat-card"><div class="icon-circle bg-navy">📄</div><div><div class="num">{{ summary.total_rows }}</div><div class="lbl">Total Rows</div></div></div>
+  <div class="stat-card"><div class="icon-circle bg-success-soft">✅</div><div><div class="num">{{ summary.imported }}</div><div class="lbl">Imported</div></div></div>
+  <div class="stat-card"><div class="icon-circle bg-indigo">♻️</div><div><div class="num">{{ summary.duplicates }}</div><div class="lbl">Duplicates Skipped</div></div></div>
+  <div class="stat-card"><div class="icon-circle bg-danger-soft">⛔</div><div><div class="num">{{ summary.invalid + summary.failed }}</div><div class="lbl">Invalid / Failed</div></div></div>
+</div>
+
+{% if summary.invalid_details %}
+<h2 style="margin-top:8px;">Rows With Errors</h2>
+<div class="table-wrap">
+  <table class="dcp-table">
+    <thead><tr><th>CSV Row</th><th>Certificate ID</th><th>Errors</th></tr></thead>
+    <tbody>
+      {% for r in summary.invalid_details %}
+      <tr>
+        <td>{{ r.row }}</td>
+        <td>{{ r.data.get('certificate_id') or r.data.values()|list|first or '(blank)' }}</td>
+        <td>{{ r.errors|join('; ') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if summary.truncated_invalid_details %}
+<p style="color:var(--text-muted); font-size:.85rem; margin-top:8px;">Showing the first 50 invalid rows.</p>
+{% endif %}
+{% endif %}

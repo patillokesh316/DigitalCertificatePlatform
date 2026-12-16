@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Verify Certificate — Digital Certificate Platform{% endblock %}
+{% block public_content %}
+
+<section class="hero" style="padding:56px 28px;">
+  <h1>Verify a Certificate</h1>
+  <p>Enter the Certificate ID printed on the document or scan its QR code to confirm authenticity.</p>
+
+  <form class="hero-search" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="certificate_id" placeholder="e.g. DCP-2026-8F3A9C1B" required autofocus>
+    <button type="submit">Verify</button>
+  </form>
+
+  <div style="margin-top:18px;">
+    <a href="{{ url_for('scan_qr') }}" class="btn btn-gold">📷 Scan QR Code Instead</a>
+  </div>
+</section>
+
+<section class="features" style="padding-top:10px;">
+  <div class="row">
+    <div class="feature-card">
+      <div class="icon">🔎</div>
+      <h3>How it works</h3>
+      <p>We look up the Certificate ID, recompute its integrity hash, and check whether it has been revoked — all in real time.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

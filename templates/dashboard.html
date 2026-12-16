@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Digital Certificate Platform{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h2>Certificates Issued — Last 14 Days</h2>
+  <canvas id="trendChart" height="80"></canvas>
+</div>
+
+<div class="stat-cards">
+  <div class="stat-card">
+    <div class="icon-circle bg-navy">📜</div>
+    <div><div class="num">{{ stats.total }}</div><div class="lbl">Total Certificates</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="icon-circle bg-success-soft">✅</div>
+    <div><div class="num">{{ stats.valid }}</div><div class="lbl">Valid Certificates</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="icon-circle bg-danger-soft">⛔</div>
+    <div><div class="num">{{ stats.revoked }}</div><div class="lbl">Revoked Certificates</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="icon-circle bg-indigo">🔍</div>
+    <div><div class="num">{{ stats.verifications }}</div><div class="lbl">Total Verifications</div></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Recently Issued Certificates</h2>
+  <div class="table-wrap">
+    <table class="dcp-table">
+      <thead>
+        <tr><th>Certificate ID</th><th>Student</th><th>Course</th><th>Issue Date</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for c in recent %}
+        <tr>
+          <td>{{ c.certificate_id }}</td>
+          <td>{{ c.student_name }}</td>
+          <td>{{ c.course_name }}</td>
+          <td>{{ c.issue_date }}</td>
+          <td><span class="badge-status badge-{{ c.status }}">{{ c.status }}</span></td>
+          <td><a href="{{ url_for('certificate_detail', certificate_id=c.certificate_id) }}" class="btn btn-outline btn-sm">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center; color:#888;">No certificates issued yet. <a href="{{ url_for('issue_certificate') }}">Issue your first certificate</a>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Recent Verification Activity</h2>
+  <div class="table-wrap">
+    <table class="dcp-table">
+      <thead>
+        <tr><th>Certificate ID</th><th>Result</th><th>Verified At</th><th>IP Address</th></tr>
+      </thead>
+      <tbody>
+        {% for log in recent_logs %}
+        <tr>
+          <td>{{ log.certificate_id }}</td>
+          <td><span class="badge-status badge-{{ log.result }}">{{ log.result }}</span></td>
+          <td>{{ log.verified_at }}</td>
+          <td>{{ log.ip_address }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align:center; color:#888;">No verifications yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById("trendChart"), {
+  type: "line",
+  data: {
+    labels: {{ trend_labels|tojson }},
+    datasets: [{
+      label: "Certificates Issued",
+      data: {{ trend_values|tojson }},
+      borderColor: "#3949ab",
+      backgroundColor: "rgba(57,73,171,0.12)",
+      tension: 0.35,
+      fill: true,
+      pointRadius: 3,
+      pointBackgroundColor: "#3949ab"
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+  }
+});
+</script>
+{% endblock %}

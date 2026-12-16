@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Register — Digital Certificate Platform{% endblock %}
+{% block public_content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1>Create Issuer Account</h1>
+    <p class="sub">Register to start issuing and managing digital certificates.</p>
+
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input class="form-control" type="text" name="full_name" required autofocus>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input class="form-control" type="text" name="username" required>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input class="form-control" type="email" name="email" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Password</label>
+          <input class="form-control" type="password" name="password" required minlength="6">
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input class="form-control" type="password" name="confirm_password" required minlength="6">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Create Account</button>
+    </form>
+
+    <div class="auth-switch">
+      Already have an account? <a href="{{ url_for('login') }}">Log in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

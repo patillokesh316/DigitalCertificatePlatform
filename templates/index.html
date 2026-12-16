@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Digital Certificate Platform — Home{% endblock %}
+{% block public_content %}
+
+<section class="hero">
+  <h1>Verify Any Certificate in Seconds</h1>
+  <p>A secure, tamper-evident digital certificate issuance and verification
+     platform built for academic institutions — issue, track and verify
+     certificates with confidence.</p>
+
+  <form class="hero-search" action="{{ url_for('verify') }}" method="get" onsubmit="return goVerify(event)">
+    <input type="text" id="quickCertId" placeholder="Enter Certificate ID e.g. DCP-2026-8F3A9C1B">
+    <button type="submit">Verify</button>
+  </form>
+  <div style="margin-top:16px;">
+    <a href="{{ url_for('scan_qr') }}" class="btn btn-gold">📷 Or Scan a QR Code</a>
+  </div>
+</section>
+
+<section class="public-stats">
+  <div class="stat"><div class="num" data-count="{{ stats.total }}">0</div><div class="lbl">Certificates Issued</div></div>
+  <div class="stat"><div class="num" data-count="{{ stats.valid }}">0</div><div class="lbl">Currently Valid</div></div>
+  <div class="stat"><div class="num" data-count="{{ stats.revoked }}">0</div><div class="lbl">Revoked</div></div>
+  <div class="stat"><div class="num" data-count="{{ stats.verifications }}">0</div><div class="lbl">Verifications Performed</div></div>
+</section>
+
+<section class="features">
+  <div class="row">
+    <div class="feature-card">
+      <div class="icon">🔐</div>
+      <h3>Tamper-Evident</h3>
+      <p>Every certificate carries a cryptographic integrity hash so any change to its data is instantly detectable during verification.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">📱</div>
+      <h3>QR Code Verification</h3>
+      <p>Each certificate includes a scannable QR code that links directly to its live public verification page.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">📄</div>
+      <h3>Downloadable PDF</h3>
+      <p>Professionally formatted certificate PDFs are generated automatically and available for download anytime.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">📊</div>
+      <h3>Issuer Dashboard</h3>
+      <p>Institutions get a full dashboard to issue, search, revoke and audit certificates with a complete verification history.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🔐</div>
+      <h3>Two-Step Login Security</h3>
+      <p>Issuer accounts are protected with a one-time password sent at every login, plus lockout protection against repeated failed attempts.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">📷</div>
+      <h3>Live Camera QR Scanning</h3>
+      <p>Verify a certificate on the spot by scanning its QR code directly from your phone or laptop camera — no app install required.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+function goVerify(e){
+  e.preventDefault();
+  const id = document.getElementById('quickCertId').value.trim();
+  window.location.href = "{{ url_for('verify') }}" + (id ? "/" + encodeURIComponent(id) : "");
+}
+</script>
+{% endblock %}

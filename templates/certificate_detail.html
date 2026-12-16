@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{{ cert.certificate_id }} — Digital Certificate Platform{% endblock %}
+{% block page_title %}Certificate Detail{% endblock %}
+{% block content %}
+
+<div class="cert-hero">
+  <div>
+    <div class="cert-name">{{ cert.student_name }}</div>
+    <div class="cert-meta">{{ cert.course_name }} &nbsp;•&nbsp; {{ cert.certificate_id }}</div>
+    <div style="margin-top:12px;">
+      <span class="badge-status badge-{{ cert.status }}">{{ cert.status }}</span>
+    </div>
+  </div>
+  <div class="qr-box">
+    <div id="qrcode"></div>
+    <div class="cap">Scan to verify</div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Certificate Information</h2>
+  <div class="detail-grid">
+    <div class="item"><div class="k">Certificate ID</div><div class="v">{{ cert.certificate_id }}</div></div>
+    <div class="item"><div class="k">Institution</div><div class="v">{{ cert.institution }}</div></div>
+    <div class="item"><div class="k">Student Email</div><div class="v">{{ cert.student_email or '—' }}</div></div>
+    <div class="item"><div class="k">Grade / Score</div><div class="v">{{ cert.grade or '—' }}</div></div>
+    <div class="item"><div class="k">Issue Date</div><div class="v">{{ cert.issue_date }}</div></div>
+    <div class="item"><div class="k">Expiry Date</div><div class="v">{{ cert.expiry_date or 'No Expiry' }}</div></div>
+    <div class="item"><div class="k">Issued By</div><div class="v">{{ cert.issuer_name }}</div></div>
+    <div class="item"><div class="k">Created At</div><div class="v">{{ cert.created_at }}</div></div>
+    {% if cert.status == 'revoked' %}
+    <div class="item"><div class="k">Revoked At</div><div class="v">{{ cert.revoked_at }}</div></div>
+    <div class="item"><div class="k">Revoke Reason</div><div class="v">{{ cert.revoke_reason or '—' }}</div></div>
+    {% endif %}
+  </div>
+
+  <div style="margin-top:22px; display:flex; gap:12px; flex-wrap:wrap;">
+    <a href="{{ url_for('download_pdf', certificate_id=cert.certificate_id) }}" class="btn btn-gold">⬇ Download PDF</a>
+    <a href="{{ verify_url }}" target="_blank" class="btn btn-outline">🌐 Open Public Verification Page</a>
+    <button class="btn btn-outline" onclick="window.print()">🖨️ Print Summary</button>
+
+    {% if cert.status == 'valid' %}
+    <button class="btn btn-danger" onclick="document.getElementById('revokeModal').style.display='flex'">⛔ Revoke Certificate</button>
+    {% else %}
+    <form method="post" action="{{ url_for('reinstate_certificate', certificate_id=cert.certificate_id) }}" style="display:inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary">↺ Reinstate Certificate</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Verification History for this Certificate</h2>
+  <div class="table-wrap">
+    <table class="dcp-table">
+      <thead><tr><th>Result</th><th>Verified At</th><th>IP Address</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td><span class="badge-status badge-{{ log.result }}">{{ log.result }}</span></td>
+          <td>{{ log.verified_at }}</td>
+          <td>{{ log.ip_address }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" style="text-align:center; color:#888;">This certificate hasn't been verified yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Revoke Modal -->
+<div id="revokeModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; z-index:100;">
+  <div class="panel" style="max-width:420px; width:90%;">
+    <h2>Revoke Certificate</h2>
+    <form method="post" action="{{ url_for('revoke_certificate', certificate_id=cert.certificate_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label>Reason for revocation</label>
+        <input class="form-control" type="text" name="reason" placeholder="e.g. Issued in error" required>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button type="submit" class="btn btn-danger">Confirm Revoke</button>
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('revokeModal').style.display='none'">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  new QRCode(document.getElementById("qrcode"), {
+    text: "{{ verify_url }}",
+    width: 110,
+    height: 110,
+    colorDark: "#1e2a5e",
+    colorLight: "#ffffff"
+  });
+</script>
+{% endblock %}

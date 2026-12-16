@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Digital Certificate Platform{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
+<script>
+  // Apply saved theme before paint to avoid a flash of the wrong theme
+  (function () {
+    var saved = localStorage.getItem("dcp-theme");
+    if (saved === "dark" || saved === "light") {
+      document.documentElement.setAttribute("data-theme", saved);
+    }
+  })();
+</script>
+</head>
+<body>
+
+{% if current_user and not force_public %}
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="badge-icon">🎓</span> DCP Platform</div>
+    <nav>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint=='dashboard' }}">📊 Dashboard</a>
+      <a href="{{ url_for('certificates_list') }}" class="{{ 'active' if request.endpoint in ['certificates_list','certificate_detail'] }}">📜 Certificates</a>
+      <a href="{{ url_for('issue_certificate') }}" class="{{ 'active' if request.endpoint=='issue_certificate' }}">➕ Issue Certificate</a>
+      {% if current_user.role == 'admin' %}
+      <a href="{{ url_for('import_csv_page') }}" class="{{ 'active' if request.endpoint in ['import_csv_page','import_csv_upload'] }}">📤 Import CSV</a>
+      {% endif %}
+      <a href="{{ url_for('verifications_history') }}" class="{{ 'active' if request.endpoint=='verifications_history' }}">🔍 Verification Log</a>
+      <a href="{{ url_for('scan_qr') }}" target="_blank">📷 Scan QR Code</a>
+      <a href="{{ url_for('verify') }}" target="_blank">🌐 Public Verify Page</a>
+      <a href="{{ url_for('logout') }}">🚪 Logout</a>
+    </nav>
+    <div class="user-box">
+      <strong>{{ current_user.full_name }}</strong>
+      {{ current_user.email }}
+      <div class="role-badge">{{ current_user.role }}</div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button class="btn btn-outline btn-sm theme-toggle" id="themeToggle" title="Toggle dark mode">🌙</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('sidebar').classList.toggle('open')" style="display:none" id="menuBtn">☰ Menu</button>
+      </div>
+    </div>
+
+    {% include "_flashes.html" %}
+
+    <div class="content-area">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+
+{% else %}
+<nav class="public-navbar">
+  <a href="{{ url_for('index') }}" class="brand"><span class="badge-icon">🎓</span> Digital Certificate Platform</a>
+  <div class="nav-links">
+    <a href="{{ url_for('index') }}">Home</a>
+    <a href="{{ url_for('verify') }}">Verify Certificate</a>
+    <a href="{{ url_for('scan_qr') }}">📷 Scan QR</a>
+    <a href="{{ url_for('login') }}">Log In</a>
+    <a href="{{ url_for('register') }}" class="btn-outline-light">Register</a>
+    <button class="btn-outline-light theme-toggle" id="themeToggle" title="Toggle dark mode" style="border:1px solid #fff; background:transparent; color:#fff; cursor:pointer;">🌙</button>
+  </div>
+</nav>
+
+{% include "_flashes.html" %}
+
+{% block public_content %}{% endblock %}
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
