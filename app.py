@@ -20,6 +20,7 @@ from flask import (
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import database as db
+from backend.Database.certification_db import get_certificate_dict
 from utils import (
     generate_certificate_id, compute_integrity_hash, generate_certificate_pdf, CERT_FOLDER,
     generate_otp, hash_otp, send_otp_email, OTP_TTL_SECONDS,
@@ -174,31 +175,26 @@ def verify():
 
 @app.route("/verify/<certificate_id>")
 def verify_result(certificate_id):
-    cert = db.query_one("SELECT c.*, u.full_name AS issuer_name FROM certificates c "
-                         "JOIN users u ON u.id = c.issuer_id WHERE c.certificate_id = ?",
-                         (certificate_id,))
+    cert = get_certificate_dict(certificate_id=certificate_id)
 
     ip = request.remote_addr
 
     if cert is None:
         db.execute("INSERT INTO verification_logs (certificate_id, result, ip_address) VALUES (?, ?, ?)",
                    (certificate_id, "not_found", ip))
-        return render_template("verify_result.html", cert=None, result="not_found", certificate_id=certificate_id, force_public=True)
+        return render_template("verify_result.html", cert=None, result="not_found",
+                               certificate_id=certificate_id, certificate_source="database",
+                               force_public=True)
 
-    # Tamper check: recompute hash from stored fields and compare
-    expected_hash = compute_integrity_hash(cert["certificate_id"], cert["student_name"],
-                                            cert["course_name"], cert["issue_date"])
-    if expected_hash != cert["integrity_hash"]:
-        result = "tampered"
-    elif cert["status"] == "revoked":
-        result = "revoked"
-    else:
-        result = "valid"
+    status = cert["status"].strip().casefold()
+    result = status if status in ("valid", "revoked") else "invalid"
 
     db.execute("INSERT INTO verification_logs (certificate_id, result, ip_address) VALUES (?, ?, ?)",
                (certificate_id, result, ip))
 
-    return render_template("verify_result.html", cert=cert, result=result, certificate_id=certificate_id, force_public=True)
+    return render_template("verify_result.html", cert=cert, result=result,
+                           certificate_id=certificate_id, certificate_source="database",
+                           force_public=True)
 
 
 @app.route("/scan")

@@ -17,6 +17,10 @@
       <div class="icon-big">⚠️</div>
       <h1 style="color:var(--danger);">Integrity Check Failed</h1>
       <p>The data for this certificate does not match its original issued record. It may have been tampered with.</p>
+    {% elif result == 'invalid' %}
+      <div class="icon-big">⚠️</div>
+      <h1 style="color:var(--danger);">Certificate is Not Valid</h1>
+      <p>The certificate record exists, but its status is <strong>{{ cert.status }}</strong>.</p>
     {% else %}
       <div class="icon-big">❔</div>
       <h1 style="color:#b6790c;">Certificate Not Found</h1>
@@ -25,14 +29,23 @@
 
     {% if cert %}
     <div class="detail-grid" style="text-align:left; margin-top:26px;">
+      {% if certificate_source == 'database' %}
+      <div class="item"><div class="k">Certificate ID</div><div class="v">{{ cert.certificate_id }}</div></div>
+      <div class="item"><div class="k">Student ID</div><div class="v">{{ cert.student_id }}</div></div>
+      <div class="item"><div class="k">Certificate Title</div><div class="v">{{ cert.certificate_title }}</div></div>
+      <div class="item"><div class="k">Issue Date</div><div class="v">{{ cert.issue_date }}</div></div>
+      <div class="item"><div class="k">Status</div><div class="v">{{ cert.status }}</div></div>
+      <div class="item"><div class="k">QR Code Path</div><div class="v">{{ cert.qr_path }}</div></div>
+      {% else %}
       <div class="item"><div class="k">Certificate ID</div><div class="v">{{ cert.certificate_id }}</div></div>
       <div class="item"><div class="k">Student Name</div><div class="v">{{ cert.student_name }}</div></div>
       <div class="item"><div class="k">Course</div><div class="v">{{ cert.course_name }}</div></div>
       <div class="item"><div class="k">Institution</div><div class="v">{{ cert.institution }}</div></div>
       <div class="item"><div class="k">Issue Date</div><div class="v">{{ cert.issue_date }}</div></div>
       <div class="item"><div class="k">Issued By</div><div class="v">{{ cert.issuer_name }}</div></div>
+      {% endif %}
     </div>
-    {% if result in ['valid', 'revoked'] %}
+    {% if certificate_source != 'database' and result in ['valid', 'revoked'] %}
     <div style="margin-top:22px;">
       <a href="{{ url_for('download_pdf', certificate_id=cert.certificate_id) }}" class="btn btn-gold">⬇ Download Certificate PDF</a>
     </div>
